@@ -13,7 +13,7 @@ header{justify-content:space-between}
 header p{margin:0}
 header b{font-size:26px;font-variant-numeric:tabular-nums;margin-left:4px}
 main{flex:1;position:relative;min-height:0}
-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+canvas{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
 footer{justify-content:center;flex-wrap:wrap}
 button{font-family:inherit;font-size:18px;font-weight:600;line-height:1.2;min-height:52px;padding:8px 20px;border-radius:12px;border:2px solid #fff;background:transparent;color:#fff;cursor:pointer;touch-action:manipulation}
 button.go{background:var(--ball);border-color:var(--ball);color:#062f57}
@@ -22,7 +22,7 @@ button:disabled{opacity:.45;cursor:default}
 .speed{display:flex;align-items:center;gap:8px}
 .speed button{width:52px;padding:0;font-size:28px}
 .speed output{min-width:88px;text-align:center}
-#over{position:absolute;inset:0;display:grid;place-items:center;padding:12px;overflow:auto;background:#062f57f0}
+#over{position:absolute;top:0;right:0;bottom:0;left:0;display:grid;place-items:center;padding:12px;overflow:auto;background:#062f57f0}
 #over[hidden]{display:none}
 #over div{max-width:560px;text-align:center}
 h1,h2{margin:0;line-height:1.05;font-weight:700}
@@ -30,18 +30,20 @@ h1{font-size:clamp(32px,6vw,48px)}
 h2{font-size:30px}
 #over p{margin:14px 0 20px;font-size:20px;text-wrap:balance}
 #over .go{font-size:26px;min-height:68px;padding:12px 48px}
-dialog{width:min(640px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto;border:0;border-radius:18px;background:#fff;color:#062f57;padding:22px;-webkit-user-select:text;user-select:text}
-dialog::backdrop{background:#031c36cc}
+#dlg{position:fixed;top:0;right:0;bottom:0;left:0;display:flex;padding:12px;overflow:auto;background:#031c36;z-index:2}
+#dlg[hidden]{display:none}
+.behind{visibility:hidden}
+.sheet{width:100%;max-width:640px;margin:auto;border-radius:18px;background:#fff;color:#062f57;padding:22px;-webkit-user-select:text;user-select:text}
 fieldset{border:0;padding:0;margin:18px 0 0}
 legend{font-weight:700;padding:0;margin-bottom:6px}
 .opts{display:flex;flex-wrap:wrap;gap:8px}
 .opts label{position:relative;flex:1 1 auto}
-.opts input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.opts input{position:absolute;opacity:0;top:0;right:0;bottom:0;left:0;width:100%;height:100%;margin:0;cursor:pointer}
 .opts span{display:grid;place-items:center;min-height:48px;padding:6px 14px;border:2px solid #7590ab;border-radius:10px;text-align:center}
 .opts input:checked+span{background:#0b4a85;border-color:#0b4a85;color:#fff;font-weight:700}
 .opts input:focus-visible+span{outline:4px solid #c8322b;outline-offset:2px}
-dialog p{margin:18px 0}
-dialog .go{width:100%;background:#0b4a85;border-color:#0b4a85;color:#fff}
+.sheet p{margin:18px 0}
+.sheet .go{width:100%;background:#0b4a85;border-color:#0b4a85;color:#fff}
 @media(max-width:600px){header p:nth-child(2){display:none}}
 @media(max-height:480px){header,footer{padding-block:4px}header b{font-size:20px}button{min-height:44px}.speed button{width:44px}#over p{margin:8px 0 12px;font-size:17px}#over .go{min-height:52px;font-size:22px}h1{font-size:30px}footer{flex-wrap:nowrap}}
 </style></head><body>
@@ -49,7 +51,7 @@ dialog .go{width:100%;background:#0b4a85;border-color:#0b4a85;color:#fff}
 <main><canvas id="c" tabindex="0" role="img" aria-label="Pong table. Drag up or down, or use the up and down arrow keys, to move your paddle."></canvas>
 <section id="over"><div><h1 id="ot">Side to side pong</h1><p id="op" aria-live="polite">Keep your head still and follow the ball with your eyes. Drag anywhere up or down to move the paddles.</p><button class="go" id="start">Start</button></div></section></main>
 <footer><button id="pause" disabled>Pause</button><div class="speed"><button id="slower" aria-label="Slower">−</button><output id="sp">Speed 3</output><button id="faster" aria-label="Faster">+</button></div><button id="set">Settings</button></footer>
-<dialog id="dlg" aria-labelledby="dt"><h2 id="dt">Settings</h2><form id="f"></form><p>Stop and rest if you feel dizzy, sick, or get a headache or sore eyes.</p><button class="go" id="done">Done</button></dialog>
+<div id="dlg" role="dialog" aria-modal="true" aria-labelledby="dt" hidden><div class="sheet"><h2 id="dt" tabindex="-1">Settings</h2><form id="f"></form><p>Stop and rest if you feel dizzy, sick, or get a headache or sore eyes.</p><button class="go" id="done">Done</button></div></div>
 <script>
 {
 const $=id=>document.getElementById(id),cv=$('c'),g=cv.getContext('2d');
@@ -75,11 +77,11 @@ const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const mine=s=>S.mode==='both'||S.mode===s;
 const rad=()=>Math.min(T.h*S.ball,T.w*.06),pw=()=>clamp(T.w*.022,12,26);
 function size(){const d=window.devicePixelRatio||1;W=cv.clientWidth;H=cv.clientHeight;cv.width=W*d;cv.height=H*d;g.setTransform(d,0,0,d,0,0);layout()}
-function layout(){const w=(W-16)*S.width,h=Math.min(H-8,w*.85);T={x:(W-w)/2,y:(H-h)/2,w,h};draw()}
+function layout(){const w=Math.max(1,(W-16)*S.width),h=Math.max(1,Math.min(H-8,w*.85));T={x:(W-w)/2,y:(H-h)/2,w,h};draw()}
 function hud(){$('rally').textContent=S.mode==='watch'?'–':G.rally;$('best').textContent=S.best;
  const t=Math.ceil(G.state==='ready'||G.state==='done'?S.mins*60:G.left);$('time').textContent=Math.floor(t/60)+':'+String(t%60).padStart(2,'0');
  $('sp').textContent='Speed '+S.speed;$('slower').disabled=S.speed===1;$('faster').disabled=S.speed===CROSS.length;$('pause').disabled=G.state!=='play'}
-function beep(f){if(!S.sound)return;try{ac=ac||new AudioContext();ac.resume();const o=ac.createOscillator(),a=ac.createGain(),t=ac.currentTime;o.frequency.value=f;a.gain.setValueAtTime(.12,t);a.gain.exponentialRampToValueAtTime(.001,t+.12);o.connect(a).connect(ac.destination);o.start(t);o.stop(t+.13)}catch{}}
+function beep(f){if(!S.sound)return;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume();const o=ac.createOscillator(),a=ac.createGain(),t=ac.currentTime;o.frequency.value=f;a.gain.setValueAtTime(.12,t);a.gain.exponentialRampToValueAtTime(.001,t+.12);o.connect(a).connect(ac.destination);o.start(t);o.stop(t+.13)}catch{}}
 function serve(dir){G.x=.5;G.y=.5;G.dx=dir;G.vy=(Math.random()-.5)*.5;G.wait=1;G.miss=0}
 function move(y){const p=S.pad/2;y=clamp(y,p,1-p);if(mine('left'))G.L=y;if(mine('right'))G.R=y}
 const myY=()=>S.mode==='left'?G.L:G.R;
@@ -108,25 +110,27 @@ function step(dt){
   }else{G.rally=0;G.miss=.35}
  }}
 function frame(t){if(G.state!=='play')return;const dt=last?Math.min(.05,(t-last)/1000):0;last=t;step(dt);hud();draw();if(G.state==='play')requestAnimationFrame(frame)}
-function rr(x,y,w,h,r){g.beginPath();g.roundRect(x,y,w,h,r)}
+// Drawn with arcTo, not roundRect(), which Safari only has from version 16.
+function rr(x,y,w,h,r){r=Math.max(0,Math.min(r,w/2,h/2));g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
 function bat(y,s){const w=pw(),h=S.pad*T.h,x=s<0?T.x+8:T.x+T.w-8-w,m=mine(s<0?'left':'right');
  g.fillStyle='#fff';rr(x,T.y+y*T.h-h/2,w,h,w/2);g.fill();
  if(m){g.fillStyle='#c8322b';rr(x+w*.28,T.y+y*T.h-h/2+w*.7,w*.44,Math.max(2,h-w*1.4),w*.22);g.fill()}}
 function draw(){
+ if(W<40||H<40)return; // not laid out yet
  g.fillStyle='#062f57';g.fillRect(0,0,W,H);
  g.fillStyle='#0b4a85';rr(T.x,T.y,T.w,T.h,10);g.fill();
  g.strokeStyle='#8fb4d6';g.lineWidth=3;rr(T.x+1.5,T.y+1.5,T.w-3,T.h-3,9);g.stroke();
  g.fillStyle='#2d69a0';g.fillRect(W/2-2,T.y+3,4,T.h-6);
  bat(G.L,-1);bat(G.R,1);
  const r=rad(),a=T.x+8+pw()+r,b=T.x+T.w-8-pw()-r;
- g.save();rr(T.x,T.y,T.w,T.h,10);g.clip();g.fillStyle='#ffee55';g.beginPath();g.arc(a+(b-a)*G.x,T.y+T.h*G.y,r,0,7);g.fill();g.restore()}
+ g.save();rr(T.x,T.y,T.w,T.h,10);g.clip();g.fillStyle='#ffee55';g.beginPath();g.arc(a+(b-a)*G.x,T.y+T.h*G.y,Math.max(0,r),0,7);g.fill();g.restore()}
 
 cv.addEventListener('pointerdown',e=>{if(G.state!=='play')return;cv.setPointerCapture(e.pointerId);drag={id:e.pointerId,y:e.clientY,p:myY()}});
 cv.addEventListener('pointermove',e=>{if(G.state!=='play')return;
  if(e.pointerType==='mouse')move((e.clientY-cv.getBoundingClientRect().top-T.y)/T.h);
  else if(drag&&drag.id===e.pointerId){move(drag.p+(e.clientY-drag.y)*1.4/T.h);drag.p=myY();drag.y=e.clientY}});
 for(const n of['pointerup','pointercancel'])cv.addEventListener(n,()=>{drag=null});
-addEventListener('keydown',e=>{if($('dlg').open)return;
+addEventListener('keydown',e=>{if(!$('dlg').hidden){if(e.key==='Escape')settings(false);return}
  const d={ArrowUp:-1,w:-1,ArrowDown:1,s:1}[e.key];
  if(d&&G.state==='play'){keys=d;e.preventDefault()}
  else if(e.key===' '&&e.target.tagName!=='BUTTON'&&!e.repeat){e.preventDefault();G.state==='play'?pause():start()}});
@@ -136,8 +140,9 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
 $('start').onclick=start;$('pause').onclick=pause;
 const speed=d=>{S.speed=clamp(S.speed+d,1,CROSS.length);save();hud()};
 $('slower').onclick=()=>speed(-1);$('faster').onclick=()=>speed(1);
-$('set').onclick=()=>{pause();$('dlg').showModal()};
-$('done').onclick=()=>$('dlg').close();
+// A plain div, not <dialog>: Safari before 15.4 has no showModal().
+function settings(open){if(open)pause();$('dlg').hidden=!open;for(const n of document.querySelectorAll('header,main,footer'))n.classList.toggle('behind',open);$(open?'dt':'set').focus({preventScroll:true})}
+$('set').onclick=()=>settings(true);$('done').onclick=()=>settings(false);
 $('f').onsubmit=e=>e.preventDefault();
 $('f').onchange=e=>{const k=e.target.name,v=opts.find(o=>o[0]===k)[2].find(x=>String(x[0])===e.target.value)[0];S[k]=v;save();
  if(k==='mode')reset();if(k==='mins')G.left=v*60;if(k==='sound')beep(520);
