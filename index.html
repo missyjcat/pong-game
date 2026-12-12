@@ -8,25 +8,28 @@
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--floor);color:var(--ink);font:18px/1.4 "Avenir Next",Avenir,"Segoe UI",Roboto,system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden;-webkit-user-select:none;user-select:none}
-header,footer{display:flex;align-items:center;gap:8px 20px;padding:8px 16px;flex:none}
+header,footer{display:flex;align-items:center;padding:8px 16px;flex:none}
 header{justify-content:space-between}
 header p{margin:0}
 header b{font-size:26px;font-variant-numeric:tabular-nums;margin-left:4px}
 main{flex:1;position:relative;min-height:0}
 canvas{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
-footer{justify-content:center;flex-wrap:wrap}
+footer{justify-content:center;flex-wrap:wrap;padding:4px 6px}
+footer>*{margin:4px 10px}
+[hidden]{display:none!important}
+#err{margin:0;padding:10px 16px;background:#fff;color:#062f57;font-size:16px;-webkit-user-select:text;user-select:text}
 button{font-family:inherit;font-size:18px;font-weight:600;line-height:1.2;min-height:52px;padding:8px 20px;border-radius:12px;border:2px solid #fff;background:transparent;color:#fff;cursor:pointer;touch-action:manipulation}
 button.go{background:var(--ball);border-color:var(--ball);color:#062f57}
 button:disabled{opacity:.45;cursor:default}
 :focus-visible{outline:4px solid #fff;outline-offset:3px}
-.speed{display:flex;align-items:center;gap:8px}
+.speed{display:flex;align-items:center}
 .speed button{width:52px;padding:0;font-size:28px}
-.speed output{min-width:88px;text-align:center}
-#over{position:absolute;top:0;right:0;bottom:0;left:0;display:grid;place-items:center;padding:12px;overflow:auto;background:#062f57f0}
+.speed output{min-width:88px;margin:0 8px;text-align:center}
+#over{position:absolute;top:0;right:0;bottom:0;left:0;display:flex;padding:12px;overflow:auto;background:rgba(6,47,87,.94)}
 #over[hidden]{display:none}
-#over div{max-width:560px;text-align:center}
+#over div{max-width:560px;margin:auto;text-align:center}
 h1,h2{margin:0;line-height:1.05;font-weight:700}
-h1{font-size:clamp(32px,6vw,48px)}
+h1{font-size:40px;font-size:clamp(32px,6vw,48px)}
 h2{font-size:30px}
 #over p{margin:14px 0 20px;font-size:20px;text-wrap:balance}
 #over .go{font-size:26px;min-height:68px;padding:12px 48px}
@@ -36,10 +39,10 @@ h2{font-size:30px}
 .sheet{width:100%;max-width:640px;margin:auto;border-radius:18px;background:#fff;color:#062f57;padding:22px;-webkit-user-select:text;user-select:text}
 fieldset{border:0;padding:0;margin:18px 0 0}
 legend{font-weight:700;padding:0;margin-bottom:6px}
-.opts{display:flex;flex-wrap:wrap;gap:8px}
-.opts label{position:relative;flex:1 1 auto}
+.opts{display:flex;flex-wrap:wrap;margin:-4px}
+.opts label{position:relative;margin:4px;flex:1 1 auto}
 .opts input{position:absolute;opacity:0;top:0;right:0;bottom:0;left:0;width:100%;height:100%;margin:0;cursor:pointer}
-.opts span{display:grid;place-items:center;min-height:48px;padding:6px 14px;border:2px solid #7590ab;border-radius:10px;text-align:center}
+.opts span{display:flex;align-items:center;justify-content:center;min-height:48px;padding:6px 14px;border:2px solid #7590ab;border-radius:10px;text-align:center}
 .opts input:checked+span{background:#0b4a85;border-color:#0b4a85;color:#fff;font-weight:700}
 .opts input:focus-visible+span{outline:4px solid #c8322b;outline-offset:2px}
 .sheet p{margin:18px 0}
@@ -52,69 +55,90 @@ legend{font-weight:700;padding:0;margin-bottom:6px}
 <section id="over"><div><h1 id="ot">Side to side pong</h1><p id="op" aria-live="polite">Keep your head still and follow the ball with your eyes. Drag anywhere up or down to move the paddles.</p><button class="go" id="start">Start</button></div></section></main>
 <footer><button id="pause" disabled>Pause</button><div class="speed"><button id="slower" aria-label="Slower">−</button><output id="sp">Speed 3</output><button id="faster" aria-label="Faster">+</button></div><button id="set">Settings</button></footer>
 <div id="dlg" role="dialog" aria-modal="true" aria-labelledby="dt" hidden><div class="sheet"><h2 id="dt" tabindex="-1">Settings</h2><form id="f"></form><p>Stop and rest if you feel dizzy, sick, or get a headache or sore eyes.</p><button class="go" id="done">Done</button></div></div>
+<p id="err" role="alert" hidden></p>
 <script>
-{
-const $=id=>document.getElementById(id),cv=$('c'),g=cv.getContext('2d');
-const KEY='side-pong',opts=[
+// Runs first and on its own, so a problem with the game shows up on the page.
+window.onerror=function(m,u,l){if(String(m).indexOf('ResizeObserver')>-1)return;var p=document.getElementById('err'),v=/(?:OS|Version)[ \/](\d+[._]\d+)/.exec(navigator.userAgent);p.textContent='The game hit a problem: '+m+' (line '+l+', system '+(v?v[1].replace('_','.'):'unknown')+', game version 3)';p.hidden=false};
+</script>
+<script>
+// Written in ES5 on purpose, so that it runs on very old iPads. Please keep it that way:
+// no arrow functions, const/let, template strings, destructuring or optional catch.
+(function(){
+function $(id){return document.getElementById(id)}
+var cv=$('c'),g=cv.getContext('2d');
+var KEY='side-pong',opts=[
  ['mode','Who moves the paddles',[['both','Both are mine'],['left','Left is mine'],['right','Right is mine'],['watch','Just watch the ball']]],
- ['ball','Ball size',[[.045,'Medium'],[.065,'Large'],[.095,'Extra large']]],
- ['pad','Paddle size',[[.24,'Medium'],[.36,'Large'],[.52,'Extra large']]],
- ['width','How far the ball travels',[[.5,'Half the screen'],[.75,'Three quarters'],[1,'Full screen']]],
+ ['ball','Ball size',[[0.045,'Medium'],[0.065,'Large'],[0.095,'Extra large']]],
+ ['pad','Paddle size',[[0.24,'Medium'],[0.36,'Large'],[0.52,'Extra large']]],
+ ['width','How far the ball travels',[[0.5,'Half the screen'],[0.75,'Three quarters'],[1,'Full screen']]],
  ['mins','Time before a rest',[[1,'1 min'],[2,'2 min'],[3,'3 min'],[5,'5 min']]],
  ['sound','Sound',[[0,'Off'],[1,'On']]]];
-const CROSS=[6,5,4,3.2,2.6,2.1,1.7,1.4]; // seconds for the ball to cross the table
-const S={mode:'both',ball:.065,pad:.36,width:1,mins:2,sound:0,speed:3,best:0};
-try{const o=JSON.parse(localStorage.getItem(KEY))||{};for(const k in S)if(typeof o[k]===typeof S[k])S[k]=o[k]}catch{}
-for(const[k,,v]of opts)if(!v.some(x=>x[0]===S[k]))S[k]=v[1][0];
-S.speed=Math.min(CROSS.length,Math.max(1,Math.round(S.speed)));
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
-$('f').innerHTML=opts.map(([k,t,v])=>`<fieldset><legend>${t}</legend><div class="opts">${v.map(([x,l])=>`<label><input type="radio" id="${k}-${String(x).replace('.','_')}" name="${k}" value="${x}" ${S[k]===x?'checked':''}><span>${l}</span></label>`).join('')}</div></fieldset>`).join('');
+var CROSS=[6,5,4,3.2,2.6,2.1,1.7,1.4]; // seconds for the ball to cross the table
+var S={mode:'both',ball:0.065,pad:0.36,width:1,mins:2,sound:0,speed:3,best:0};
+var raf=window.requestAnimationFrame||window.webkitRequestAnimationFrame||function(f){return setTimeout(function(){f(+new Date())},16)};
+function clamp(v,a,b){return Math.min(b,Math.max(a,v))}
+function pick(k,text){ // the stored value of option k whose text form is given, or undefined
+ for(var i=0;i<opts.length;i++)if(opts[i][0]===k)for(var j=0;j<opts[i][2].length;j++)if(String(opts[i][2][j][0])===String(text))return opts[i][2][j][0]}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+try{var old=JSON.parse(localStorage.getItem(KEY))||{};for(var key in S)if(typeof old[key]===typeof S[key])S[key]=old[key]}catch(e){}
+(function(){var html='',i,j,k,v;
+ for(i=0;i<opts.length;i++){k=opts[i][0];v=opts[i][2];if(pick(k,S[k])===undefined)S[k]=v[1][0];
+  html+='<fieldset><legend>'+opts[i][1]+'</legend><div class="opts">';
+  for(j=0;j<v.length;j++)html+='<label><input type="radio" id="'+k+'-'+String(v[j][0]).replace('.','_')+'" name="'+k+'" value="'+v[j][0]+'"'+(S[k]===v[j][0]?' checked':'')+'><span>'+v[j][1]+'</span></label>';
+  html+='</div></fieldset>'}
+ $('f').innerHTML=html})();
+S.speed=clamp(Math.round(S.speed),1,CROSS.length);
 
 // Ball x runs 0 (left paddle) to 1 (right paddle); y and paddle positions run 0 to 1 down the table.
-const G={state:'ready',x:.5,y:.5,dx:1,vy:0,wait:1,miss:0,L:.5,R:.5,rally:0,top:0,hits:0,left:0};
-let W=0,H=0,T={x:0,y:0,w:1,h:1},keys=0,drag=null,last=0,ac=null;
-const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
-const mine=s=>S.mode==='both'||S.mode===s;
-const rad=()=>Math.min(T.h*S.ball,T.w*.06),pw=()=>clamp(T.w*.022,12,26);
-function size(){const d=window.devicePixelRatio||1;W=cv.clientWidth;H=cv.clientHeight;cv.width=W*d;cv.height=H*d;g.setTransform(d,0,0,d,0,0);layout()}
-function layout(){const w=Math.max(1,(W-16)*S.width),h=Math.max(1,Math.min(H-8,w*.85));T={x:(W-w)/2,y:(H-h)/2,w,h};draw()}
+var G={state:'ready',x:0.5,y:0.5,dx:1,vy:0,wait:1,miss:0,L:0.5,R:0.5,rally:0,top:0,hits:0,left:0};
+var W=0,H=0,T={x:0,y:0,w:1,h:1},keys=0,drag=null,last=0,ac=null;
+function mine(s){return S.mode==='both'||S.mode===s}
+function rad(){return Math.min(T.h*S.ball,T.w*0.06)}
+function pw(){return clamp(T.w*0.022,12,26)}
+function size(){var d=window.devicePixelRatio||1;W=cv.clientWidth;H=cv.clientHeight;cv.width=W*d;cv.height=H*d;g.setTransform(d,0,0,d,0,0);layout()}
+function layout(){var w=Math.max(1,(W-16)*S.width),h=Math.max(1,Math.min(H-8,w*0.85));T={x:(W-w)/2,y:(H-h)/2,w:w,h:h};draw()}
 function hud(){$('rally').textContent=S.mode==='watch'?'–':G.rally;$('best').textContent=S.best;
- const t=Math.ceil(G.state==='ready'||G.state==='done'?S.mins*60:G.left);$('time').textContent=Math.floor(t/60)+':'+String(t%60).padStart(2,'0');
+ var t=Math.ceil(G.state==='ready'||G.state==='done'?S.mins*60:G.left),s=t%60;$('time').textContent=Math.floor(t/60)+':'+(s<10?'0':'')+s;
  $('sp').textContent='Speed '+S.speed;$('slower').disabled=S.speed===1;$('faster').disabled=S.speed===CROSS.length;$('pause').disabled=G.state!=='play'}
-function beep(f){if(!S.sound)return;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume();const o=ac.createOscillator(),a=ac.createGain(),t=ac.currentTime;o.frequency.value=f;a.gain.setValueAtTime(.12,t);a.gain.exponentialRampToValueAtTime(.001,t+.12);o.connect(a).connect(ac.destination);o.start(t);o.stop(t+.13)}catch{}}
-function serve(dir){G.x=.5;G.y=.5;G.dx=dir;G.vy=(Math.random()-.5)*.5;G.wait=1;G.miss=0}
-function move(y){const p=S.pad/2;y=clamp(y,p,1-p);if(mine('left'))G.L=y;if(mine('right'))G.R=y}
-const myY=()=>S.mode==='left'?G.L:G.R;
-function reset(){G.L=G.R=.5;G.rally=0;serve(1)}
+function beep(f){if(!S.sound)return;try{
+ if(!ac)ac=new(window.AudioContext||window.webkitAudioContext)();if(ac.resume)ac.resume();
+ var o=ac.createOscillator(),a=ac.createGain(),t=ac.currentTime;o.frequency.value=f;a.gain.setValueAtTime(0.12,t);a.gain.exponentialRampToValueAtTime(0.001,t+0.12);o.connect(a);a.connect(ac.destination);o.start(t);o.stop(t+0.13)}catch(e){}}
+function serve(dir){G.x=0.5;G.y=0.5;G.dx=dir;G.vy=(Math.random()-0.5)*0.5;G.wait=1;G.miss=0}
+function move(y){var p=S.pad/2;y=clamp(y,p,1-p);if(mine('left'))G.L=y;if(mine('right'))G.R=y}
+function myY(){return S.mode==='left'?G.L:G.R}
+function reset(){G.L=G.R=0.5;G.rally=0;serve(1)}
+function focus(n){try{n.focus({preventScroll:true})}catch(e){}}
 function show(t,p,b){$('ot').textContent=t;$('op').textContent=p;$('start').textContent=b;$('over').hidden=false}
-const how=()=>S.mode==='watch'?'Keep your head still and follow the ball with your eyes. The paddles move by themselves.':`Keep your head still and follow the ball with your eyes. Drag anywhere up or down to move ${S.mode==='both'?'the paddles':'the '+S.mode+' paddle'}.`;
-function start(){if(G.state!=='pause'){reset();G.top=G.hits=0;G.left=S.mins*60}
- G.state='play';$('over').hidden=true;last=0;cv.focus({preventScroll:true});hud();requestAnimationFrame(frame)}
-function pause(){if(G.state!=='play')return;G.state='pause';drag=null;keys=0;show('Paused','Take all the time you need.','Keep playing');hud();$('start').focus({preventScroll:true})}
-function finish(){G.state='done';drag=null;keys=0;show('Time for a rest',S.mode==='watch'?'Well done. Close your eyes for a minute before you go again.':`You returned ${G.hits} ${G.hits===1?'ball':'balls'}. Longest rally: ${G.top}. Close your eyes for a minute before you go again.`,'Play again');hud();$('start').focus({preventScroll:true})}
+function how(){return S.mode==='watch'?'Keep your head still and follow the ball with your eyes. The paddles move by themselves.':'Keep your head still and follow the ball with your eyes. Drag anywhere up or down to move '+(S.mode==='both'?'the paddles':'the '+S.mode+' paddle')+'.'}
+function start(){if(G.state==='play')return;
+ if(G.state!=='pause'){reset();G.top=G.hits=0;G.left=S.mins*60}
+ G.state='play';$('over').hidden=true;last=0;focus(cv);hud();raf(frame)}
+function pause(){if(G.state!=='play')return;G.state='pause';drag=null;keys=0;show('Paused','Take all the time you need.','Keep playing');hud();focus($('start'))}
+function finish(){G.state='done';drag=null;keys=0;show('Time for a rest',S.mode==='watch'?'Well done. Close your eyes for a minute before you go again.':'You returned '+G.hits+(G.hits===1?' ball':' balls')+'. Longest rally: '+G.top+'. Close your eyes for a minute before you go again.','Play again');hud();focus($('start'))}
+function auto(k,d,dt){var p=S.pad/2,to=G.dx===d?clamp(G.y,p,1-p):0.5;G[k]+=clamp(to-G[k],-dt*1.2,dt*1.2)}
 function step(dt){
- const r=rad()/T.h,c=CROSS[S.speed-1];
- if(keys)move(myY()+keys*dt*.8);
+ var r=rad()/T.h,c=CROSS[S.speed-1];
+ if(keys)move(myY()+keys*dt*0.8);
  G.left-=dt;if(G.left<=0){G.left=0;finish();return}
- for(const[s,k,d]of[['left','L',-1],['right','R',1]])if(!mine(s)){const p=S.pad/2,to=G.dx===d?clamp(G.y,p,1-p):.5;G[k]+=clamp(to-G[k],-dt*1.2,dt*1.2)}
+ if(!mine('left'))auto('L',-1,dt);if(!mine('right'))auto('R',1,dt);
  if(G.wait>0){G.wait-=dt;return}
  G.x+=G.dx*dt/c;G.y+=G.vy*dt/c;
  if(G.y<r){G.y=r;G.vy=Math.abs(G.vy)}if(G.y>1-r){G.y=1-r;G.vy=-Math.abs(G.vy)}
  if(G.miss){G.miss-=dt;if(G.miss<=0)serve(-G.dx);return}
  if(G.x>=1||G.x<=0){
-  const s=G.x>=1?'right':'left',p=s==='right'?G.R:G.L,off=G.y-p;
-  if(!mine(s)||Math.abs(off)<=S.pad/2+r*.8){
-   G.x=clamp(G.x,0,1);G.dx=-G.dx;G.vy=clamp(off/(S.pad/2)*.35+(Math.random()-.5)*.8,-.65,.65);
+  var s=G.x>=1?'right':'left',off=G.y-(s==='right'?G.R:G.L);
+  if(!mine(s)||Math.abs(off)<=S.pad/2+r*0.8){
+   G.x=clamp(G.x,0,1);G.dx=-G.dx;G.vy=clamp(off/(S.pad/2)*0.35+(Math.random()-0.5)*0.8,-0.65,0.65);
    if(mine(s)){G.hits++;G.rally++;G.top=Math.max(G.top,G.rally);if(G.rally>S.best){S.best=G.rally;save()}}
    beep(s==='right'?520:440)
-  }else{G.rally=0;G.miss=.35}
+  }else{G.rally=0;G.miss=0.35}
  }}
-function frame(t){if(G.state!=='play')return;const dt=last?Math.min(.05,(t-last)/1000):0;last=t;step(dt);hud();draw();if(G.state==='play')requestAnimationFrame(frame)}
+function frame(t){if(G.state!=='play')return;var dt=last?Math.min(0.05,(t-last)/1000):0;last=t;step(dt);hud();draw();if(G.state==='play')raf(frame)}
 // Drawn with arcTo, not roundRect(), which Safari only has from version 16.
 function rr(x,y,w,h,r){r=Math.max(0,Math.min(r,w/2,h/2));g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
-function bat(y,s){const w=pw(),h=S.pad*T.h,x=s<0?T.x+8:T.x+T.w-8-w,m=mine(s<0?'left':'right');
+function bat(y,s){var w=pw(),h=S.pad*T.h,x=s<0?T.x+8:T.x+T.w-8-w;
  g.fillStyle='#fff';rr(x,T.y+y*T.h-h/2,w,h,w/2);g.fill();
- if(m){g.fillStyle='#c8322b';rr(x+w*.28,T.y+y*T.h-h/2+w*.7,w*.44,Math.max(2,h-w*1.4),w*.22);g.fill()}}
+ if(mine(s<0?'left':'right')){g.fillStyle='#c8322b';rr(x+w*0.28,T.y+y*T.h-h/2+w*0.7,w*0.44,Math.max(2,h-w*1.4),w*0.22);g.fill()}}
 function draw(){
  if(W<40||H<40)return; // not laid out yet
  g.fillStyle='#062f57';g.fillRect(0,0,W,H);
@@ -122,32 +146,45 @@ function draw(){
  g.strokeStyle='#8fb4d6';g.lineWidth=3;rr(T.x+1.5,T.y+1.5,T.w-3,T.h-3,9);g.stroke();
  g.fillStyle='#2d69a0';g.fillRect(W/2-2,T.y+3,4,T.h-6);
  bat(G.L,-1);bat(G.R,1);
- const r=rad(),a=T.x+8+pw()+r,b=T.x+T.w-8-pw()-r;
- g.save();rr(T.x,T.y,T.w,T.h,10);g.clip();g.fillStyle='#ffee55';g.beginPath();g.arc(a+(b-a)*G.x,T.y+T.h*G.y,Math.max(0,r),0,7);g.fill();g.restore()}
+ var r=rad(),a=T.x+8+pw()+r,b=T.x+T.w-8-pw()-r;
+ g.save();rr(T.x,T.y,T.w,T.h,10);g.clip();g.fillStyle='#ffee55';g.beginPath();g.arc(a+(b-a)*G.x,T.y+T.h*G.y,Math.max(0,r),0,Math.PI*2);g.fill();g.restore()}
 
-cv.addEventListener('pointerdown',e=>{if(G.state!=='play')return;cv.setPointerCapture(e.pointerId);drag={id:e.pointerId,y:e.clientY,p:myY()}});
-cv.addEventListener('pointermove',e=>{if(G.state!=='play')return;
- if(e.pointerType==='mouse')move((e.clientY-cv.getBoundingClientRect().top-T.y)/T.h);
- else if(drag&&drag.id===e.pointerId){move(drag.p+(e.clientY-drag.y)*1.4/T.h);drag.p=myY();drag.y=e.clientY}});
-for(const n of['pointerup','pointercancel'])cv.addEventListener(n,()=>{drag=null});
-addEventListener('keydown',e=>{if(!$('dlg').hidden){if(e.key==='Escape')settings(false);return}
- const d={ArrowUp:-1,w:-1,ArrowDown:1,s:1}[e.key];
- if(d&&G.state==='play'){keys=d;e.preventDefault()}
- else if(e.key===' '&&e.target.tagName!=='BUTTON'&&!e.repeat){e.preventDefault();G.state==='play'?pause():start()}});
-addEventListener('keyup',e=>{const d={ArrowUp:-1,w:-1,ArrowDown:1,s:1}[e.key];if(d===keys)keys=0});
-addEventListener('blur',()=>{keys=0});
-document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
-$('start').onclick=start;$('pause').onclick=pause;
-const speed=d=>{S.speed=clamp(S.speed+d,1,CROSS.length);save();hud()};
-$('slower').onclick=()=>speed(-1);$('faster').onclick=()=>speed(1);
-// A plain div, not <dialog>: Safari before 15.4 has no showModal().
-function settings(open){if(open)pause();$('dlg').hidden=!open;for(const n of document.querySelectorAll('header,main,footer'))n.classList.toggle('behind',open);$(open?'dt':'set').focus({preventScroll:true})}
-$('set').onclick=()=>settings(true);$('done').onclick=()=>settings(false);
-$('f').onsubmit=e=>e.preventDefault();
-$('f').onchange=e=>{const k=e.target.name,v=opts.find(o=>o[0]===k)[2].find(x=>String(x[0])===e.target.value)[0];S[k]=v;save();
- if(k==='mode')reset();if(k==='mins')G.left=v*60;if(k==='sound')beep(520);
- move(myY());if(G.state==='ready')$('op').textContent=how();layout();hud()};
-const ro=new ResizeObserver(size);ro.observe(cv);
-$('op').textContent=how();hud();size();
+function grab(id,y){if(G.state==='play')drag={id:id,y:y,p:myY()}}
+function pull(id,y){if(G.state!=='play'||!drag||drag.id!==id)return;move(drag.p+(y-drag.y)*1.4/T.h);drag.p=myY();drag.y=y}
+function mouse(e){if(G.state==='play')move((e.clientY-cv.getBoundingClientRect().top-T.y)/T.h)}
+function drop(){drag=null}
+if(window.PointerEvent){
+ cv.addEventListener('pointerdown',function(e){try{cv.setPointerCapture(e.pointerId)}catch(x){}grab(e.pointerId,e.clientY)});
+ cv.addEventListener('pointermove',function(e){if(e.pointerType==='mouse')mouse(e);else pull(e.pointerId,e.clientY)});
+ cv.addEventListener('pointerup',drop);cv.addEventListener('pointercancel',drop);
+}else{ // Safari before 13 has touch events only
+ cv.addEventListener('touchstart',function(e){e.preventDefault();var t=e.changedTouches[0];grab(t.identifier,t.clientY)},false);
+ cv.addEventListener('touchmove',function(e){e.preventDefault();for(var i=0;i<e.changedTouches.length;i++)pull(e.changedTouches[i].identifier,e.changedTouches[i].clientY)},false);
+ cv.addEventListener('touchend',drop,false);cv.addEventListener('touchcancel',drop,false);
+ cv.addEventListener('mousemove',mouse,false);
 }
+function arrow(e){var k=e.key||e.keyCode;return k==='ArrowUp'||k==='w'||k===38?-1:k==='ArrowDown'||k==='s'||k===40?1:0}
+window.addEventListener('keydown',function(e){
+ if(!$('dlg').hidden){if(e.key==='Escape')settings(false);return}
+ var d=arrow(e);
+ if(d&&G.state==='play'){keys=d;e.preventDefault()}
+ else if(e.key===' '&&e.target.tagName!=='BUTTON'&&!e.repeat){e.preventDefault();if(G.state==='play')pause();else start()}});
+window.addEventListener('keyup',function(e){if(arrow(e)===keys)keys=0});
+window.addEventListener('blur',function(){keys=0});
+document.addEventListener('visibilitychange',function(){if(document.hidden)pause()});
+function speed(d){S.speed=clamp(S.speed+d,1,CROSS.length);save();hud()}
+// A plain div, not <dialog>: Safari before 15.4 has no showModal().
+function settings(open){if(open)pause();$('dlg').hidden=!open;var n=document.querySelectorAll('header,main,footer');for(var i=0;i<n.length;i++)n[i].className=open?'behind':'';focus($(open?'dt':'set'))}
+$('start').onclick=start;$('pause').onclick=pause;
+$('slower').onclick=function(){speed(-1)};$('faster').onclick=function(){speed(1)};
+$('set').onclick=function(){settings(true)};$('done').onclick=function(){settings(false)};
+$('f').onsubmit=function(){return false};
+$('f').addEventListener('change',function(e){var k=e.target.name,v=pick(k,e.target.value);if(v===undefined)return;S[k]=v;save();
+ if(k==='mode')reset();if(k==='mins')G.left=v*60;if(k==='sound')beep(520);
+ move(myY());if(G.state==='ready')$('op').textContent=how();layout();hud()});
+if(window.ResizeObserver)new ResizeObserver(size).observe(cv);
+window.addEventListener('resize',size);
+window.addEventListener('orientationchange',function(){setTimeout(size,300)});
+$('op').textContent=how();hud();size();
+})();
 </script></body></html>
