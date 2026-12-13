@@ -1,5 +1,7 @@
 # Pong game
 
+Access at https://missyjcat.github.io/pong-game/?v=3
+
 Created so that someone who is bedbound and needs to exercise their eyes. 
 
 Features:
